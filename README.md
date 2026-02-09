@@ -25,6 +25,12 @@ Before using `devcommit`, you need to set up your environment variables.
 
 ## 🛠 Installation
 
+### From npm (Recommended)
+```bash
+npm install -g devcommit-cli
+```
+
+### From Source (Development)
 ```bash
 # Clone the repo and install dependencies
 npm install

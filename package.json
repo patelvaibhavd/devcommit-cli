@@ -32,12 +32,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sumukh-ai/devcommit.git"
+    "url": "git+https://github.com/patelvaibhavd/devcommit.git"
   },
   "bugs": {
-    "url": "https://github.com/sumukh-ai/devcommit/issues"
+    "url": "https://github.com/patelvaibhavd/devcommit/issues"
   },
-  "homepage": "https://github.com/sumukh-ai/devcommit#readme",
+  "homepage": "https://github.com/patelvaibhavd/devcommit#readme",
   "engines": {
     "node": ">=18.0.0"
   },

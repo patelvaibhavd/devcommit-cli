@@ -10,6 +10,12 @@ import readline from 'readline';
 
 dotenv.config();
 
+// Attempt to load from global config if local .env doesn't provide essential keys
+const globalEnvPath = path.join(process.env.HOME || process.env.USERPROFILE || '', '.devcommit', '.env');
+if (fs.existsSync(globalEnvPath)) {
+    dotenv.config({ path: globalEnvPath });
+}
+
 const git = simpleGit();
 const program = new Command();
 
@@ -22,6 +28,12 @@ program
     .option('-t, --type <type>', 'force a specific commit type')
     .action(async (options) => {
         try {
+            const isRepo = await git.checkIsRepo();
+            if (!isRepo) {
+                process.stderr.write(chalk.red('Error: Not a git repository.\n'));
+                return;
+            }
+
             const status = await git.status();
             if (status.staged.length === 0) {
                 process.stderr.write(chalk.yellow('No staged changes detected. Use "git add" to stage changes first.\n'));
@@ -40,6 +52,10 @@ program
 
             const commitMessage = await generateCommitMessage(diff, options);
 
+            if (!commitMessage) {
+                return;
+            }
+
             if (options.confirm) {
                 process.stderr.write('\n' + chalk.bold('Suggested commit message:') + '\n');
                 process.stderr.write(chalk.cyan(commitMessage) + '\n');
@@ -50,10 +66,11 @@ program
                 });
 
                 rl.question('\nAccept? (y/n/edit): ', async (answer: string) => {
-                    if (answer.toLowerCase() === 'y') {
+                    const choice = answer.toLowerCase();
+                    if (choice === 'y' || choice === 'yes') {
                         await git.commit(commitMessage);
                         process.stderr.write(chalk.green('✓ Committed successfully!\n'));
-                    } else if (answer.toLowerCase() === 'edit') {
+                    } else if (choice === 'edit' || choice === 'e') {
                         process.stderr.write(chalk.yellow('Please run: git commit -m "' + commitMessage + '" --edit\n'));
                     } else {
                         process.stderr.write(chalk.gray('Commit cancelled.\n'));
@@ -69,7 +86,14 @@ program
         }
     });
 
-async function generateCommitMessage(diff: string, options: any) {
+/**
+ * Generates a conventional commit message using the configured AI provider.
+ * 
+ * @param diff - The git diff of staged changes.
+ * @param options - CLI options (short, type, etc.)
+ * @returns A promise that resolves to the generated commit message.
+ */
+async function generateCommitMessage(diff: string, options: any): Promise<string | null> {
     const provider = process.env.DEVCOMMIT_PROVIDER?.toLowerCase() || 'openai';
     const systemPrompt = `You are an expert software engineer.
 Your task is to generate a high-quality Conventional Commit message based ONLY on the provided git diff.
@@ -96,7 +120,7 @@ Output:
     try {
         if (provider === 'openai') {
             const apiKey = process.env.OPENAI_API_KEY;
-            if (!apiKey) throw new Error('OPENAI_API_KEY is not set');
+            if (!apiKey) throw new Error('OPENAI_API_KEY is not set. Please set it in ~/.devcommit/.env');
             const model = process.env.DEVCOMMIT_MODEL || 'gpt-4o';
 
             const response = await axios.post('https://api.openai.com/v1/chat/completions', {
@@ -113,7 +137,7 @@ Output:
         }
         else if (provider === 'anthropic') {
             const apiKey = process.env.ANTHROPIC_API_KEY;
-            if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
+            if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set. Please set it in ~/.devcommit/.env');
             const model = process.env.DEVCOMMIT_MODEL || 'claude-3-5-sonnet-20240620';
 
             const response = await axios.post('https://api.anthropic.com/v1/messages', {
@@ -132,7 +156,7 @@ Output:
         }
         else if (provider === 'google') {
             const apiKey = process.env.GOOGLE_API_KEY;
-            if (!apiKey) throw new Error('GOOGLE_API_KEY is not set');
+            if (!apiKey) throw new Error('GOOGLE_API_KEY is not set. Please set it in ~/.devcommit/.env');
             const model = process.env.DEVCOMMIT_MODEL || 'gemini-1.5-pro';
 
             const response = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
@@ -144,7 +168,7 @@ Output:
         }
         else if (provider === 'groq') {
             const apiKey = process.env.GROQ_API_KEY;
-            if (!apiKey) throw new Error('GROQ_API_KEY is not set');
+            if (!apiKey) throw new Error('GROQ_API_KEY is not set. Please set it in ~/.devcommit/.env');
             const model = process.env.DEVCOMMIT_MODEL || 'llama-3.3-70b-versatile';
 
             const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
@@ -163,6 +187,7 @@ Output:
             throw new Error(`Unsupported provider: ${provider}`);
         }
 
+        // Apply type override if provided
         if (options.type) {
             message = message.replace(/^[a-z]+(\(.*\))?:/, `${options.type}$1:`);
         }
@@ -171,10 +196,9 @@ Output:
     } catch (e: any) {
         const errorMsg = e.response?.data?.error?.message || e.message;
         process.stderr.write(chalk.red(`\nAPI Error (${provider}): `) + errorMsg + '\n');
-
-        // Return mock as fallback for demo if requested specifically or just fail
-        return `feat(cli): fallback message due to ${provider} error`;
+        return null;
     }
 }
 
 program.parse();
+

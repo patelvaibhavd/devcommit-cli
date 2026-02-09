@@ -1,4 +1,4 @@
-# devcommit 🚀
+# devcommit-cli 🚀
 
 **devcommit** is an AI-powered Conventional Commit message generator that understands your code changes.
 
@@ -11,17 +11,28 @@
 
 ## 🛠 Configuration
 
-Before using `devcommit`, you need to set up your environment variables.
+`devcommit` needs an API key to work. You can provide this in two ways:
 
-1.  **Create an `.env` file** in the project root:
-    ```bash
-    cp .env.example .env
-    ```
-2.  **Edit the `.env` file** with your preferred provider and API key:
-    ```env
-    DEVCOMMIT_PROVIDER=groq # or openai, anthropic, google
-    GROQ_API_KEY=your_key_here
-    ```
+### 1. Global Configuration (Recommended)
+Create a global config directory and `.env` file. This allows you to use `devcommit` in any project without re-configuring.
+
+```bash
+mkdir -p ~/.devcommit
+touch ~/.devcommit/.env
+```
+
+Add your preferred provider and API key to `~/.devcommit/.env`:
+```env
+DEVCOMMIT_PROVIDER=groq # openai, anthropic, google, groq
+GROQ_API_KEY=your_key_here
+```
+
+### 2. Local Configuration
+Create an `.env` file in your project root (useful for project-specific settings):
+```env
+DEVCOMMIT_PROVIDER=openai
+OPENAI_API_KEY=your_key_here
+```
 
 ## 🛠 Installation
 

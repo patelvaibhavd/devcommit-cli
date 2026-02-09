@@ -52,13 +52,14 @@ npm install -g devcommit-cli
 ```
 
 ### Setup
-Users will need to create a `.env` file in their own projects (or globally) to store their API keys:
+Users are recommended to set up a global config:
 ```bash
-# In their project root
-touch .env
-echo "DEVCOMMIT_PROVIDER=groq" >> .env
-echo "GROQ_API_KEY=your_key_here" >> .env
+mkdir -p ~/.devcommit
+echo "DEVCOMMIT_PROVIDER=groq" >> ~/.devcommit/.env
+echo "GROQ_API_KEY=your_key_here" >> ~/.devcommit/.env
 ```
+
+Alternatively, they can create a `.env` file in their project root.
 
 ### Execution
 ```bash

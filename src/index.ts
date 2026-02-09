@@ -70,6 +70,7 @@ program
     });
 
 async function generateCommitMessage(diff: string, options: any) {
+    const provider = process.env.DEVCOMMIT_PROVIDER?.toLowerCase() || 'openai';
     const systemPrompt = `You are an expert software engineer.
 Your task is to generate a high-quality Conventional Commit message based ONLY on the provided git diff.
 
@@ -90,36 +91,90 @@ ${options.short ? '- Do NOT include a body, only return the header line' : '- In
 Output:
 - Return ONLY the commit message text (no markdown, no quotes)`;
 
-    if (process.env.OPENAI_API_KEY) {
-        try {
+    let message = '';
+
+    try {
+        if (provider === 'openai') {
+            const apiKey = process.env.OPENAI_API_KEY;
+            if (!apiKey) throw new Error('OPENAI_API_KEY is not set');
+            const model = process.env.DEVCOMMIT_MODEL || 'gpt-4o';
+
             const response = await axios.post('https://api.openai.com/v1/chat/completions', {
-                model: 'gpt-4o',
+                model,
                 messages: [
                     { role: 'system', content: systemPrompt },
                     { role: 'user', content: `Git diff:\n${diff}` }
                 ],
                 temperature: 0
             }, {
-                headers: { 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}` }
+                headers: { 'Authorization': `Bearer ${apiKey}` }
             });
-            let message = response.data.choices[0].message.content.trim();
-
-            if (options.type) {
-                message = message.replace(/^[a-z]+(\(.*\))?:/, `${options.type}$1:`);
-            }
-
-            return message;
-        } catch (e) {
-            return 'feat(core): update logic based on diff (API error)';
+            message = response.data.choices[0].message.content.trim();
         }
+        else if (provider === 'anthropic') {
+            const apiKey = process.env.ANTHROPIC_API_KEY;
+            if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
+            const model = process.env.DEVCOMMIT_MODEL || 'claude-3-5-sonnet-20240620';
+
+            const response = await axios.post('https://api.anthropic.com/v1/messages', {
+                model,
+                max_tokens: 1024,
+                system: systemPrompt,
+                messages: [{ role: 'user', content: `Git diff:\n${diff}` }]
+            }, {
+                headers: {
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'content-type': 'application/json'
+                }
+            });
+            message = response.data.content[0].text.trim();
+        }
+        else if (provider === 'google') {
+            const apiKey = process.env.GOOGLE_API_KEY;
+            if (!apiKey) throw new Error('GOOGLE_API_KEY is not set');
+            const model = process.env.DEVCOMMIT_MODEL || 'gemini-1.5-pro';
+
+            const response = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                contents: [{
+                    parts: [{ text: `${systemPrompt}\n\nGit diff:\n${diff}` }]
+                }]
+            });
+            message = response.data.candidates[0].content.parts[0].text.trim();
+        }
+        else if (provider === 'groq') {
+            const apiKey = process.env.GROQ_API_KEY;
+            if (!apiKey) throw new Error('GROQ_API_KEY is not set');
+            const model = process.env.DEVCOMMIT_MODEL || 'llama-3.3-70b-versatile';
+
+            const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
+                model,
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: `Git diff:\n${diff}` }
+                ],
+                temperature: 0
+            }, {
+                headers: { 'Authorization': `Bearer ${apiKey}` }
+            });
+            message = response.data.choices[0].message.content.trim();
+        }
+        else {
+            throw new Error(`Unsupported provider: ${provider}`);
+        }
+
+        if (options.type) {
+            message = message.replace(/^[a-z]+(\(.*\))?:/, `${options.type}$1:`);
+        }
+
+        return message;
+    } catch (e: any) {
+        const errorMsg = e.response?.data?.error?.message || e.message;
+        process.stderr.write(chalk.red(`\nAPI Error (${provider}): `) + errorMsg + '\n');
+
+        // Return mock as fallback for demo if requested specifically or just fail
+        return `feat(cli): fallback message due to ${provider} error`;
     }
-
-    // Fallback mock logic for demo
-    const type = options.type || 'feat';
-    const header = `${type}(cli): implement shell integration support`;
-    if (options.short) return header;
-
-    return `${header}\n\n- send info logs to stderr\n- support stdout only output for shell interpolation\n- improve prompt for short/long formats`;
 }
 
 program.parse();

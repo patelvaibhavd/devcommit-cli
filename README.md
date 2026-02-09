@@ -7,7 +7,21 @@
 - **Conventional Commits**: Automatically chooses the right type (`feat`, `fix`, `docs`, etc.).
 - **Smart Scoping**: Infers the scope from your file changes.
 - **Shell Integration**: Designed to be used in shell scripts and aliases.
-- **AI-Powered**: Uses LLMs to generate meaningful context for your commits.
+- **AI-Powered**: Supports multiple agents including **OpenAI**, **Anthropic**, **Google Gemini**, and **Groq**.
+
+## 🛠 Configuration
+
+Before using `devcommit`, you need to set up your environment variables.
+
+1.  **Create an `.env` file** in the project root:
+    ```bash
+    cp .env.example .env
+    ```
+2.  **Edit the `.env` file** with your preferred provider and API key:
+    ```env
+    DEVCOMMIT_PROVIDER=groq # or openai, anthropic, google
+    GROQ_API_KEY=your_key_here
+    ```
 
 ## 🛠 Installation
 
@@ -20,45 +34,43 @@ npm link
 
 Now you can use `devcommit` anywhere!
 
-## 🚀 Usage
+## 🚀 Usage Examples
 
-### Simple Usage
-Prints the generated commit message to stdout.
+### Header Only
+Generate only the conventional commit header.
 ```bash
-devcommit
+devcommit --short
 ```
 
-### With Confirmation
-Interactive mode to confirm or edit the message before committing.
+### Force Fix Type
+Force the generator to use 'fix' as the type.
+```bash
+devcommit --type fix
+```
+
+### Interactive Confirmation
+Review and edit the message before it is committed.
 ```bash
 devcommit --confirm
 ```
 
-### Flags
-- `-c, --confirm`: Confirm before committing.
-- `-s, --short`: Header only (no body).
-- `-t, --type <type>`: Force a specific commit type (e.g., `fix`).
+## 🔥 Pro Tip: Alias Setup
 
-## 🔥 Shell Integration
+Add these to your `.zshrc`, `.bashrc`, or `.fish` config for maximum speed:
 
-### Basic Alias
-Add this to your `.zshrc` or `.bashrc`:
 ```bash
+# Full commit with AI-generated body
 alias gca='git commit -m "$(devcommit)"'
-```
 
-### Short Header Only
-```bash
+# Short header-only commit
 alias gcs='git commit -m "$(devcommit --short)"'
-```
 
-### Specific Type
-```bash
+# Force fix type for quick bug fixes
 alias gcf='git commit -m "$(devcommit --type fix)"'
 ```
 
 ### How it works
-The CLI sends all informational logs (like "Reading staged changes...") to `stderr`, and only the final commit message to `stdout`. This allows clear shell interpolation like `$(devcommit)`.
+The `devcommit` CLI is designed for shell interpolation. It sends progress logs (e.g., "Reading staged changes...") to `stderr` and only the final commit message to `stdout`. This ensures that `$(devcommit)` captures nothing but the commit text.
 
 ---
 Built with ❤️ for developers.

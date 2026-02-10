@@ -32,12 +32,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/patelvaibhavd/devcommit.git"
+    "url": "git+https://github.com/patelvaibhavd/devcommit-cli.git"
   },
   "bugs": {
-    "url": "https://github.com/patelvaibhavd/devcommit/issues"
+    "url": "https://github.com/patelvaibhavd/devcommit-cli/issues"
   },
-  "homepage": "https://github.com/patelvaibhavd/devcommit#readme",
+  "homepage": "https://github.com/patelvaibhavd/devcommit-cli#readme",
   "engines": {
     "node": ">=18.0.0"
   },
